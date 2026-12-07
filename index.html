@@ -115,7 +115,7 @@ $("go").onclick=async()=>{
   }catch(e){
     const c=e&&e.code;
     if(!$("res").textContent)$("out").style.display="none";
-    say(c==="not_granted"?"Permission was declined, so I can’t write the prompt.":c==="rate_limited"?"Too many requests right now. Try again in a minute.":"Something went wrong. Please try again.",true);
+    say(c==="not_granted"?"Permission was declined, so I can’t write the prompt.":c==="rate_limited"?"Too many requests right now. Try again in a minute.":"Error: "+((e&&e.message)||"unknown"),true);
   }
   btn.disabled=false;
 };
