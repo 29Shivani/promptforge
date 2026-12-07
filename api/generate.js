@@ -49,7 +49,7 @@ Write the prompt in the first person, addressed to the AI builder ("Build me..."
 Rules: be specific to this idea, never generic. If the idea is vague, make smart assumptions and mark them in [square brackets] so the user can edit them. Match depth to the style: "Simple" stays short and focused, "Full app" is thorough. Output only the prompt, with no preamble and no closing remarks.`;
 
   try {
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
