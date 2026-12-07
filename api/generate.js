@@ -48,18 +48,31 @@ Write the prompt in the first person, addressed to the AI builder ("Build me..."
 
 Rules: be specific to this idea, never generic. If the idea is vague, make smart assumptions and mark them in [square brackets] so the user can edit them. Match depth to the style: "Simple" stays short and focused, "Full app" is thorough. Output only the prompt, with no preamble and no closing remarks.`;
 
+  const models = [...new Set([process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-3.8-flash"].filter(Boolean))];
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let lastErr = "AI request failed", lastStatus = 502;
   try {
-    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 8000 } }),
-    });
-    const data = await r.json();
-    if (!r.ok) return res.status(r.status === 429 ? 429 : 502).json({ error: data?.error?.message || "AI error" });
-    const text = (data.candidates?.[0]?.content?.parts || []).map((x) => x.text || "").join("").trim();
-    if (!text) return res.status(502).json({ error: "Empty AI response" });
-    return res.status(200).json({ text });
+    for (const model of models) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: 8000 } }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (r.ok) {
+          const text = (data.candidates?.[0]?.content?.parts || []).map((x) => x.text || "").join("").trim();
+          if (text) return res.status(200).json({ text });
+          lastErr = "Empty AI response";
+          break;
+        }
+        lastErr = data?.error?.message || "AI error";
+        lastStatus = r.status === 429 ? 429 : 502;
+        if (![429, 500, 503].includes(r.status)) break; // not a busy error: try the next model
+        await sleep(900);
+      }
+    }
+    return res.status(lastStatus).json({ error: lastErr });
   } catch (e) {
     return res.status(502).json({ error: "AI request failed" });
   }
